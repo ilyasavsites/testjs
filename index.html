@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест по JavaScript</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #eef0f4;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .start-screen { text-align: center; }
+        .start-icon { font-size: 64px; margin-bottom: 16px; }
+        .start-title { font-size: 28px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
+        .start-subtitle { font-size: 15px; color: #6b7280; margin-bottom: 32px; line-height: 1.5; }
+
+        .input-group { margin-bottom: 24px; }
+        .input-label { display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 10px; text-align: left; }
+        .range-row { display: flex; align-items: center; gap: 12px; justify-content: center; }
+        .range-input {
+            width: 100%; max-width: 140px; padding: 14px 18px;
+            border: 2px solid #e5e7eb; border-radius: 12px;
+            font-size: 16px; outline: none; transition: border-color 0.2s; text-align: center;
+        }
+        .range-input:focus { border-color: #2C6ECB; }
+        .range-input.error { border-color: #ef4444; background: #fef2f2; }
+        .range-separator { font-size: 18px; font-weight: 700; color: #6b7280; }
+        .error-message { color: #ef4444; font-size: 13px; font-weight: 600; margin-top: 8px; display: none; }
+        .error-message.show { display: block; }
+        .hint-text { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+        .selected-info {
+            margin-top: 12px; padding: 12px 16px; background: #eaf1fb;
+            border-radius: 10px; font-size: 14px; font-weight: 600; color: #2C6ECB; display: none;
+        }
+        .selected-info.show { display: block; }
+        .btn-start {
+            width: 100%; padding: 16px; background: #2C6ECB; color: #fff;
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; margin-top: 8px;
+        }
+        .btn-start:hover { background: #1e56a8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(44,110,203,0.4); }
+
+        .quiz-screen { display: none; }
+        .quiz-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #f3f4f6;
+        }
+        .progress-text { font-size: 14px; font-weight: 600; color: #6b7280; }
+        .progress-text span { color: #2C6ECB; }
+        .timer {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 15px; font-weight: 700; color: #1a1a2e;
+            padding: 8px 14px; background: #f3f4f6; border-radius: 10px;
+        }
+        .timer.warning { color: #ef4444; background: #fef2f2; }
+        .timer-icon { font-size: 16px; }
+
+        .question-block { margin-bottom: 24px; }
+        .question-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+        .question-number {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #2C6ECB; color: #fff; width: 32px; height: 32px;
+            min-width: 32px; border-radius: 50%; font-size: 14px; font-weight: 700;
+        }
+        .question-text { font-size: 17px; font-weight: 600; color: #1a1a2e; line-height: 1.5; }
+        .options-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .option-label {
+            display: flex; align-items: center; gap: 14px;
+            padding: 16px 18px; border: 2px solid #e5e7eb; border-radius: 12px;
+            cursor: pointer; transition: all 0.2s; font-size: 15px; color: #374151;
+            user-select: none; background: #fff;
+        }
+        .option-label:hover:not(.disabled) { border-color: #2C6ECB; background: #fafafe; }
+        .option-label input { display: none; }
+
+        .radio-circle {
+            width: 24px; height: 24px; min-width: 24px;
+            border: 2px solid #d1d5db; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+            background: #fff;
+        }
+        .radio-circle::after {
+            content: ''; width: 12px; height: 12px; border-radius: 50%;
+            background: #4f46e5; transform: scale(0); transition: transform 0.2s;
+        }
+        .option-label input[type="radio"]:checked + .radio-circle { border-color: #4f46e5; }
+        .option-label input[type="radio"]:checked + .radio-circle::after { transform: scale(1); }
+
+        .checkbox-square {
+            width: 24px; height: 24px; min-width: 24px;
+            border: 2px solid #d1d5db; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; background: #fff;
+        }
+        .checkbox-square svg {
+            width: 14px; height: 14px; opacity: 0; transform: scale(0); transition: all 0.15s;
+        }
+        .option-label input[type="checkbox"]:checked + .checkbox-square { background: #2C6ECB; border-color: #2C6ECB; }
+        .option-label input[type="checkbox"]:checked + .checkbox-square svg { opacity: 1; transform: scale(1); stroke: #fff}
+        .option-label.selected { border-color: #2C6ECB; background: #fafafe; }
+
+        .option-label.correct { border-color: #10b981 !important; background: #ecfdf5 !important; }
+        .option-label.correct .radio-circle,
+        .option-label.correct .checkbox-square { border-color: #10b981 !important; background: #10b981 !important; }
+        .option-label.correct .radio-circle::after { background: #fff !important; transform: scale(1) !important; }
+        .option-label.correct .checkbox-square svg { opacity: 1 !important; transform: scale(1) !important; stroke: #fff !important; }
+
+        .option-label.wrong { border-color: #ef4444 !important; background: #fef2f2 !important; }
+        .option-label.wrong .radio-circle,
+        .option-label.wrong .checkbox-square { border-color: #ef4444 !important; background: #ef4444 !important; }
+        .option-label.wrong .radio-circle::after { background: #fff !important; transform: scale(1) !important; }
+        .option-label.wrong .checkbox-square svg { opacity: 1 !important; transform: scale(1) !important; stroke: #fff !important; }
+
+        .option-label.missed { border-color: #f59e0b !important; background: #fffbeb !important; }
+        .option-label.missed .radio-circle,
+        .option-label.missed .checkbox-square { border-color: #f59e0b !important; background: #fff !important; }
+        .option-label.missed .checkbox-square svg { opacity: 1 !important; transform: scale(1) !important; stroke: #f59e0b !important; }
+
+        .option-label.disabled { cursor: default; pointer-events: none; }
+
+        .feedback {
+            margin-top: 20px; padding: 16px 20px; border-radius: 12px;
+            font-size: 15px; font-weight: 600; display: none;
+            align-items: center; gap: 12px; animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .feedback.show { display: flex; }
+        .feedback.correct { background: #ecfdf5; color: #065f46; border: 2px solid #10b981; }
+        .feedback.partial { background: #fffbeb; color: #92400e; border: 2px solid #f59e0b; }
+        .feedback.wrong { background: #fef2f2; color: #991b1b; border: 2px solid #ef4444; }
+        .feedback.skipped { background: #f3f4f6; color: #4b5563; border: 2px solid #9ca3af; }
+        .feedback-icon { width: 24px; height: 24px; min-width: 24px; display: flex; align-items: center; justify-content: center; }
+        .feedback-icon svg { width: 24px; height: 24px; }
+
+        .quiz-actions { margin-top: 24px; }
+        .btn-next {
+            width: 100%; padding: 16px; background: #9ca3af; color: #fff;
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+            cursor: not-allowed; transition: all 0.2s;
+        }
+        .btn-next.active { background: #2C6ECB; cursor: pointer; }
+        .btn-next.active:hover { background: #1e56a8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(44,110,203,0.4); }
+
+        .results-screen { display: none; text-align: center; }
+        .results-icon { font-size: 72px; margin-bottom: 16px; }
+        .results-title { font-size: 24px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
+        .results-score { font-size: 48px; font-weight: 800; margin: 16px 0; }
+        .results-score.perfect { color: #10b981; }
+        .results-score.good { color: #f59e0b; }
+        .results-score.bad { color: #ef4444; }
+        .results-subtitle { font-size: 15px; color: #6b7280; margin-bottom: 24px; }
+        .results-details { background: #f9fafb; border-radius: 12px; padding: 20px; margin-bottom: 24px; text-align: left; }
+        .detail-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+        .detail-item:last-child { border-bottom: none; }
+        .detail-label { color: #374151; font-weight: 500; }
+        .detail-value { font-weight: 700; }
+        .detail-value.correct { color: #10b981; }
+        .detail-value.partial { color: #f59e0b; }
+        .detail-value.wrong { color: #ef4444; }
+        .detail-value.skipped { color: #9ca3af; }
+        .btn-restart {
+            width: 100%; padding: 16px; background: #2C6ECB; color: #fff;
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-restart:hover { background: #1e56a8; }
+
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .container { padding: 24px 20px; }
+            .start-title { font-size: 22px; }
+            .start-icon { font-size: 52px; }
+            .question-text { font-size: 15px; }
+            .option-label { padding: 14px 16px; font-size: 14px; }
+            .radio-circle, .checkbox-square { width: 22px; height: 22px; min-width: 22px; }
+            .radio-circle::after { width: 10px; height: 10px; }
+            .results-score { font-size: 40px; }
+            .range-row { gap: 8px; }
+            .range-input { max-width: 110px; padding: 12px 14px; }
+        }
+        @media (min-width: 481px) and (max-width: 768px) { .container { padding: 32px 28px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="start-screen" id="startScreen">
+        <div class="start-icon">🧠</div>
+        <h1 class="start-title">Тест по JavaScript</h1>
+        <p class="start-subtitle">
+            Проверьте свои знания JS.<br>
+            На каждый вопрос даётся <strong>35 секунд</strong>.<br>
+            Результат показывается <strong>сразу после ответа</strong>.
+        </p>
+        <div class="input-group">
+            <label class="input-label">Выберите диапазон вопросов</label>
+            <div class="range-row">
+                <input type="number" id="fromQuestion" class="range-input" min="1" max="10" value="1" placeholder="С">
+                <span class="range-separator">—</span>
+                <input type="number" id="toQuestion" class="range-input" min="1" max="10" value="5" placeholder="По">
+            </div>
+            <p class="hint-text">Доступно вопросов: 10 (например, с 5 по 10)</p>
+            <p class="error-message" id="errorMsg"></p>
+            <div class="selected-info" id="selectedInfo"></div>
+        </div>
+        <button class="btn-start" id="startBtn">Начать тест</button>
+    </div>
+
+    <div class="quiz-screen" id="quizScreen">
+        <div class="quiz-header">
+            <div class="progress-text">Вопрос <span id="currentQ">1</span> из <span id="totalQ">5</span></div>
+            <div class="timer" id="timer"><span class="timer-icon">⏱</span><span id="timerValue">35</span> с</div>
+        </div>
+        <div id="questionContainer"></div>
+        <div class="feedback" id="feedback">
+            <span class="feedback-icon" id="feedbackIcon"></span>
+            <span id="feedbackText"></span>
+        </div>
+        <div class="quiz-actions">
+            <button class="btn-next" id="nextBtn" disabled>Далее →</button>
+        </div>
+    </div>
+
+    <div class="results-screen" id="resultsScreen">
+        <div class="results-icon" id="resultsIcon">🎉</div>
+        <h2 class="results-title" id="resultsTitle">Отлично!</h2>
+        <div class="results-score" id="resultsScore">5/5</div>
+        <p class="results-subtitle" id="resultsSubtitle">Вы ответили правильно на все вопросы</p>
+        <div class="results-details" id="resultsDetails"></div>
+        <button class="btn-restart" id="restartBtn">Пройти ещё раз</button>
+    </div>
+</div>
+
+<script>
+    const icons = {
+        check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+        warning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+        wrong: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
+        skip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`
+    };
+
+    const allQuestions = [
+        {
+            type: 'radio',
+            text: 'Какой метод используется для добавления элемента в конец массива?',
+            options: [
+                { value: 'a', label: 'shift()' },
+                { value: 'b', label: 'push()' },
+                { value: 'c', label: 'pop()' },
+                { value: 'd', label: 'unshift()' }
+            ],
+            correct: ['b']
+        },
+        {
+            type: 'radio',
+            text: 'Что выведет <code>typeof null</code> в JavaScript?',
+            options: [
+                { value: 'a', label: '"null"' },
+                { value: 'b', label: '"undefined"' },
+                { value: 'c', label: '"object"' },
+                { value: 'd', label: '"number"' }
+            ],
+            correct: ['c']
+        },
+        {
+            type: 'checkbox',
+            text: 'Какие из следующих значений являются falsy в JavaScript?',
+            options: [
+                { value: 'a', label: '0' },
+                { value: 'b', label: '"" (пустая строка)' },
+                { value: 'c', label: '"false" (строка)' },
+                { value: 'd', label: 'null' }
+            ],
+            correct: ['a', 'b', 'd']
+        },
+        {
+            type: 'radio',
+            text: 'Какое ключевое слово используется для объявления константы?',
+            options: [
+                { value: 'a', label: 'var' },
+                { value: 'b', label: 'let' },
+                { value: 'c', label: 'const' },
+                { value: 'd', label: 'static' }
+            ],
+            correct: ['c']
+        },
+        {
+            type: 'radio',
+            text: 'Что вернёт выражение <code>[1, 2, 3].length</code>?',
+            options: [
+                { value: 'a', label: '2' },
+                { value: 'b', label: '3' },
+                { value: 'c', label: '4' },
+                { value: 'd', label: 'undefined' }
+            ],
+            correct: ['b']
+        },
+        {
+            type: 'checkbox',
+            text: 'Какие методы возвращают НОВЫЙ массив?',
+            options: [
+                { value: 'a', label: 'map()' },
+                { value: 'b', label: 'forEach()' },
+                { value: 'c', label: 'filter()' },
+                { value: 'd', label: 'splice()' }
+            ],
+            correct: ['a', 'c']
+        },
+        {
+            type: 'radio',
+            text: 'Как правильно создать функцию-стрелку?',
+            options: [
+                { value: 'a', label: 'function => () {}' },
+                { value: 'b', label: '() => {}' },
+                { value: 'c', label: '-> function() {}' },
+                { value: 'd', label: 'function() => {}' }
+            ],
+            correct: ['b']
+        },
+        {
+            type: 'radio',
+            text: 'Что такое <code>NaN</code> в JavaScript?',
+            options: [
+                { value: 'a', label: 'Строка' },
+                { value: 'b', label: 'Число' },
+                { value: 'c', label: 'Объект' },
+                { value: 'd', label: 'Массив' }
+            ],
+            correct: ['b']
+        },
+        {
+            type: 'checkbox',
+            text: 'Какие операторы являются операторами сравнения?',
+            options: [
+                { value: 'a', label: '===' },
+                { value: 'b', label: '=' },
+                { value: 'c', label: '!=' },
+                { value: 'd', label: '+=' }
+            ],
+            correct: ['a', 'c']
+        },
+        {
+            type: 'checkbox',
+            text: 'Какой метод преобразует массив в строку?',
+            options: [
+                { value: 'a', label: 'toString()' },
+                { value: 'b', label: 'join()' },
+                { value: 'c', label: 'split()' },
+                { value: 'd', label: 'concat()' }
+            ],
+            correct: ['a', 'b']
+        }
+    ];
+
+    let selectedQuestions = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+    let timerInterval = null;
+    let timeLeft = 35;
+    let answered = false;
+    const TIME_PER_QUESTION = 35;
+
+    const startScreen = document.getElementById('startScreen');
+    const quizScreen = document.getElementById('quizScreen');
+    const resultsScreen = document.getElementById('resultsScreen');
+    const fromInput = document.getElementById('fromQuestion');
+    const toInput = document.getElementById('toQuestion');
+    const errorMsg = document.getElementById('errorMsg');
+    const selectedInfo = document.getElementById('selectedInfo');
+    const questionContainer = document.getElementById('questionContainer');
+    const currentQEl = document.getElementById('currentQ');
+    const totalQEl = document.getElementById('totalQ');
+    const timerEl = document.getElementById('timer');
+    const timerValueEl = document.getElementById('timerValue');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedback = document.getElementById('feedback');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackText = document.getElementById('feedbackText');
+
+    function validateRange() {
+        const from = parseInt(fromInput.value);
+        const to = parseInt(toInput.value);
+        fromInput.classList.remove('error');
+        toInput.classList.remove('error');
+        errorMsg.classList.remove('show');
+        selectedInfo.classList.remove('show');
+
+        if (isNaN(from) || from < 1) { fromInput.classList.add('error'); errorMsg.textContent = '⚠ Минимум 1!'; errorMsg.classList.add('show'); return false; }
+        if (from > 10) { fromInput.classList.add('error'); errorMsg.textContent = '⚠ Не выше 10!'; errorMsg.classList.add('show'); return false; }
+        if (isNaN(to) || to < 1) { toInput.classList.add('error'); errorMsg.textContent = '⚠ Минимум 1!'; errorMsg.classList.add('show'); return false; }
+        if (to > 10) { toInput.classList.add('error'); errorMsg.textContent = '⚠ Не выше 10!'; errorMsg.classList.add('show'); return false; }
+        if (from > to) { fromInput.classList.add('error'); toInput.classList.add('error'); errorMsg.textContent = '⚠ "С" должно быть ≤ "По"!'; errorMsg.classList.add('show'); return false; }
+
+        selectedInfo.textContent = `✓ Выбрано вопросов: ${to - from + 1} (с ${from} по ${to})`;
+        selectedInfo.classList.add('show');
+        return true;
+    }
+
+    fromInput.addEventListener('input', validateRange);
+    toInput.addEventListener('input', validateRange);
+
+    document.getElementById('startBtn').addEventListener('click', startQuiz);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+        resultsScreen.style.display = 'none';
+        startScreen.style.display = 'block';
+        validateRange();
+    });
+
+    function startQuiz() {
+        if (!validateRange()) return;
+        const from = parseInt(fromInput.value);
+        const to = parseInt(toInput.value);
+        selectedQuestions = allQuestions.slice(from - 1, to);
+        currentIndex = 0;
+        userAnswers = new Array(selectedQuestions.length).fill(null);
+        startScreen.style.display = 'none';
+        quizScreen.style.display = 'block';
+        totalQEl.textContent = selectedQuestions.length;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = selectedQuestions[currentIndex];
+        currentQEl.textContent = currentIndex + 1;
+        answered = false;
+        feedback.classList.remove('show', 'correct', 'partial', 'wrong', 'skipped');
+        nextBtn.disabled = true;
+        nextBtn.classList.remove('active');
+        nextBtn.textContent = 'Далее →';
+
+        const inputName = 'q' + currentIndex;
+        let html = `<div class="question-block"><div class="question-header">
+            <span class="question-number">${currentIndex + 1}</span>
+            <p class="question-text">${q.text}</p>
+        </div><div class="options-list">`;
+
+        q.options.forEach(opt => {
+            const inputTag = q.type === 'radio'
+                ? `<input type="radio" name="${inputName}" value="${opt.value}">`
+                : `<input type="checkbox" name="${inputName}" value="${opt.value}">`;
+            const shapeClass = q.type === 'radio' ? 'radio-circle' : 'checkbox-square';
+            const checkSvg = q.type === 'checkbox' ? icons.check : '';
+            html += `<label class="option-label">${inputTag}<span class="${shapeClass}">${checkSvg}</span><span>${opt.label}</span></label>`;
+        });
+
+        html += `</div></div>`;
+        questionContainer.innerHTML = html;
+
+        questionContainer.querySelectorAll('.option-label input').forEach(inp => {
+            inp.addEventListener('change', handleAnswer);
+        });
+
+        startTimer();
+    }
+
+    function getCheckedValues() {
+        const inputs = questionContainer.querySelectorAll('.options-list input');
+        const checked = [];
+        inputs.forEach(inp => { if (inp.checked) checked.push(inp.value); });
+        return checked;
+    }
+
+    function handleAnswer() {
+        if (answered) return;
+        const q = selectedQuestions[currentIndex];
+        const checked = getCheckedValues();
+
+        questionContainer.querySelectorAll('.option-label').forEach(label => {
+            const input = label.querySelector('input');
+            label.classList.toggle('selected', input.checked);
+        });
+
+        if (q.type === 'radio' && checked.length > 0) {
+            checkAndShowFeedback(checked);
+            return;
+        }
+
+        if (q.type === 'checkbox') {
+            if (checked.length > 0) {
+                nextBtn.disabled = false;
+                nextBtn.classList.add('active');
+            } else {
+                nextBtn.disabled = true;
+                nextBtn.classList.remove('active');
+            }
+        }
+    }
+
+    function checkAndShowFeedback(userAns) {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInterval);
+        userAnswers[currentIndex] = userAns && userAns.length > 0 ? userAns : null;
+
+        const q = selectedQuestions[currentIndex];
+        const labels = questionContainer.querySelectorAll('.option-label');
+        labels.forEach(label => {
+            label.classList.add('disabled');
+            label.classList.remove('selected', 'correct', 'wrong', 'missed');
+        });
+
+        if (!userAns || userAns.length === 0) {
+            labels.forEach(label => {
+                const val = label.querySelector('input').value;
+                if (q.correct.includes(val)) label.classList.add('missed');
+            });
+            feedback.className = 'feedback show skipped';
+            feedbackIcon.innerHTML = icons.skip;
+            feedbackText.textContent = 'Время вышло — вопрос пропущен';
+            activateNextBtn();
+            return;
+        }
+
+        const wrongSelected = userAns.filter(v => !q.correct.includes(v));
+        const missedCorrect = q.correct.filter(v => !userAns.includes(v));
+
+        labels.forEach(label => {
+            const val = label.querySelector('input').value;
+            if (wrongSelected.includes(val)) {
+                label.classList.add('wrong');
+            } else if (q.correct.includes(val)) {
+                label.classList.add(userAns.includes(val) ? 'correct' : 'missed');
+            }
+        });
+
+        if (wrongSelected.length === 0 && missedCorrect.length === 0) {
+            feedback.className = 'feedback show correct';
+            feedbackIcon.innerHTML = icons.check;
+            feedbackText.textContent = 'Правильно! Отличная работа!';
+            userAnswers[currentIndex] = { status: 'correct', values: userAns };
+        } else if (wrongSelected.length === 0 && missedCorrect.length > 0) {
+            const missedLabels = missedCorrect.map(v => {
+                const opt = q.options.find(o => o.value === v);
+                return opt ? opt.label : v;
+            }).join(', ');
+            feedback.className = 'feedback show partial';
+            feedbackIcon.innerHTML = icons.warning;
+            feedbackText.textContent = `Частично правильно! Вы пропустили: ${missedLabels}`;
+            userAnswers[currentIndex] = { status: 'partial', values: userAns };
+        } else {
+            const correctLabels = q.correct.map(v => {
+                const opt = q.options.find(o => o.value === v);
+                return opt ? opt.label : v;
+            }).join(', ');
+            feedback.className = 'feedback show wrong';
+            feedbackIcon.innerHTML = icons.wrong;
+            feedbackText.textContent = `Неправильно. Верный ответ: ${correctLabels}`;
+            userAnswers[currentIndex] = { status: 'wrong', values: userAns };
+        }
+
+        activateNextBtn();
+    }
+
+    function activateNextBtn() {
+        nextBtn.disabled = false;
+        nextBtn.classList.add('active');
+        nextBtn.textContent = currentIndex === selectedQuestions.length - 1 ? 'Завершить ✓' : 'Далее →';
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = TIME_PER_QUESTION;
+        timerValueEl.textContent = timeLeft;
+        timerEl.classList.remove('warning');
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerValueEl.textContent = timeLeft;
+            if (timeLeft <= 10) timerEl.classList.add('warning');
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                if (!answered) checkAndShowFeedback(getCheckedValues());
+            }
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        if (!answered) {
+            const q = selectedQuestions[currentIndex];
+            if (q.type === 'checkbox') {
+                checkAndShowFeedback(getCheckedValues());
+                return;
+            }
+        }
+        currentIndex++;
+        if (currentIndex >= selectedQuestions.length) showResults();
+        else renderQuestion();
+    }
+
+    nextBtn.addEventListener('click', nextQuestion);
+
+    function showResults() {
+        clearInterval(timerInterval);
+        quizScreen.style.display = 'none';
+        resultsScreen.style.display = 'block';
+
+        let correctCount = 0, partialCount = 0, wrongCount = 0, skippedCount = 0;
+        const details = [];
+
+        selectedQuestions.forEach((q, i) => {
+            const ua = userAnswers[i];
+            let status, statusText;
+
+            if (!ua || (Array.isArray(ua) && ua.length === 0)) {
+                skippedCount++; status = 'skipped'; statusText = 'Пропущен';
+            } else if (ua.status === 'correct') {
+                correctCount++; status = 'correct'; statusText = 'Верно ✓';
+            } else if (ua.status === 'partial') {
+                partialCount++; status = 'partial'; statusText = 'Частично ⚠';
+            } else if (ua.status === 'wrong') {
+                wrongCount++; status = 'wrong'; statusText = 'Неверно ✗';
+            } else {
+                const isCorrect = ua.length === q.correct.length && ua.every(v => q.correct.includes(v));
+                if (isCorrect) { correctCount++; status = 'correct'; statusText = 'Верно ✓'; }
+                else { wrongCount++; status = 'wrong'; statusText = 'Неверно ✗'; }
+            }
+
+            details.push({
+                num: i + 1,
+                text: q.text.replace(/<[^>]*>/g, '').substring(0, 50) + '...',
+                status, statusText
+            });
+        });
+
+        const total = selectedQuestions.length;
+        const score = correctCount + partialCount * 0.5;
+        const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+
+        const scoreEl = document.getElementById('resultsScore');
+        const iconEl = document.getElementById('resultsIcon');
+        const titleEl = document.getElementById('resultsTitle');
+        const subtitleEl = document.getElementById('resultsSubtitle');
+
+        scoreEl.textContent = `${correctCount}/${total}`;
+
+        if (correctCount === total && total > 0) {
+            scoreEl.className = 'results-score perfect';
+            iconEl.textContent = '🎉';
+            titleEl.textContent = 'Отлично!';
+            subtitleEl.textContent = 'Вы ответили правильно на все вопросы!';
+        } else if (percent >= 60) {
+            scoreEl.className = 'results-score good';
+            iconEl.textContent = '👍';
+            titleEl.textContent = 'Неплохо!';
+            subtitleEl.textContent = `Результат: ${correctCount} верно, ${partialCount} частично, ${wrongCount} неверно.`;
+        } else {
+            scoreEl.className = 'results-score bad';
+            iconEl.textContent = '😕';
+            titleEl.textContent = 'Попробуйте ещё раз';
+            subtitleEl.textContent = `Верно: ${correctCount}, Частично: ${partialCount}, Неверно: ${wrongCount}.`;
+        }
+
+        document.getElementById('resultsDetails').innerHTML = details.map(d => `
+            <div class="detail-item">
+                <span class="detail-label">Вопрос ${d.num}: ${d.text}</span>
+                <span class="detail-value ${d.status}">${d.statusText}</span>
+            </div>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>
